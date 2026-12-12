@@ -11,11 +11,9 @@ const whatsappRoutes = require("./routes/whatsappRoutes");
 
 app.use("/", whatsappRoutes);
 
-
 app.get("/", (req, res) => {
     res.send("Servidor funcionando");
 });
-
 
 app.listen(PORT, () => {
     console.log(`Servidor escuchando en puerto ${PORT}`);
