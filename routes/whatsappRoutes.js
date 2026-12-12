@@ -5,7 +5,7 @@ const router = express.Router();
 const {
     verificarWebhook,
     recibirMensaje
-} = require("../controllers/whatsappController");
+} = require("../controllers/whatsappControllers.js");
 
 
 router.get("/webhook", verificarWebhook);
