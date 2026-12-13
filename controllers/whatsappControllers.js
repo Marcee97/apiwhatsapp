@@ -7,6 +7,7 @@ const {
   obtenerEstadoIA,
   obtenerUltimosMensajes,
 } = require("../services/conversationService");
+const { generarRespuesta } = require("../services/iaService");
 const verificarWebhook = (req, res) => {
   const VERIFY_TOKEN = process.env.VERIFY_TOKEN;
 
@@ -53,15 +54,19 @@ const recibirMensaje = async (req, res) => {
 
             if (estadoIA?.ia_activa) {
               esperarMensajes(conversacionId, async () => {
-                // Por ahora solamente comprobamos que terminó la espera.
                 const mensajes = await obtenerUltimosMensajes(
                   conversacionId,
                   10,
                 );
 
-                console.log("Terminó la espera de 5 segundoss.");
-                console.log("Conversación:", conversacionId);
-                console.log("Mensajes para procesar:", mensajes);
+                const historial = mensajes.map((mensaje) => ({
+                  role: mensaje.direccion === "entrante" ? "user" : "assistant",
+                  content: mensaje.contenido,
+                }));
+
+                const respuesta = await generarRespuesta(historial);
+
+                console.log("Respuesta generada por IA:", respuesta);
               });
             }
           }
