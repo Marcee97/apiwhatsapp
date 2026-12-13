@@ -47,7 +47,11 @@ const crearTablas = async () => {
     ADD COLUMN IF NOT EXISTS error_detalle TEXT,
     ADD COLUMN IF NOT EXISTS estado_actualizado_en TIMESTAMP;
 `);
-
+await pool.query(`
+    ALTER TABLE conversaciones
+    ADD COLUMN IF NOT EXISTS ia_activa BOOLEAN NOT NULL DEFAULT TRUE,
+    ADD COLUMN IF NOT EXISTS ia_actualizada_en TIMESTAMP;
+`);
         console.log("Tablas creadas correctamente");
 
     } catch (error) {

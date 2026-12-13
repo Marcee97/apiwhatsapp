@@ -75,8 +75,31 @@ const obtenerConversacionParaResponder = async (conversacionId) => {
 
     return resultado.rows[0];
 };
+const cambiarEstadoIA = async (conversacionId, iaActiva) => {
+    const resultado = await pool.query(`
+        UPDATE conversaciones
+        SET ia_activa = $1,
+            ia_actualizada_en = NOW()
+        WHERE id = $2
+        AND estado = 'abierta'
+        RETURNING id, ia_activa, ia_actualizada_en;
+    `, [iaActiva, conversacionId]);
+
+    return resultado.rows[0];
+};
+const obtenerEstadoIA = async (conversacionId) => {
+    const resultado = await pool.query(`
+        SELECT id, ia_activa
+        FROM conversaciones
+        WHERE id = $1;
+    `, [conversacionId]);
+
+    return resultado.rows[0];
+};
 module.exports = {
     obtenerConversaciones,
     obtenerMensajesConversacion,
-    obtenerConversacionParaResponder
+    obtenerConversacionParaResponder,
+    cambiarEstadoIA,
+    obtenerEstadoIA
 };
