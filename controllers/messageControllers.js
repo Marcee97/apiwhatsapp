@@ -1,31 +1,83 @@
-const { enviarMensaje } = require("../services/whatsappService.js");
+const { enviarMensaje } = require("../services/whatsappService");
+
+const {
+    guardarMensajeSaliente
+} = require("../services/messageService");
+
 const {
     obtenerConversaciones,
-    obtenerMensajesConversacion
+    obtenerMensajesConversacion,
+    obtenerConversacionParaResponder
 } = require("../services/conversationService");
 
 const enviarMensajeController = async (req, res) => {
-    try {
-        const { numero, mensaje } = req.body;
 
-        if (!numero || !mensaje) {
+    let envioRealizado = false;
+
+    try {
+
+        const { conversacion_id, mensaje } = req.body;
+
+        const conversacionId = Number(conversacion_id);
+
+        if (!Number.isInteger(conversacionId) || conversacionId <= 0 || typeof mensaje !== "string" || !mensaje.trim()) {
             return res.status(400).json({
-                error: "El número y el mensaje son obligatorios"
+                error: "La conversación y el mensaje son obligatorios"
             });
         }
 
-        const respuesta = await enviarMensaje(numero, mensaje);
+        // 1. Buscar la conversación y el número del cliente
+        const conversacion = await obtenerConversacionParaResponder(conversacionId);
+
+        if (!conversacion) {
+            return res.status(404).json({
+                error: "No se encontró una conversación abierta"
+            });
+        }
+
+        // 2. Enviar el mensaje por WhatsApp
+        const respuesta = await enviarMensaje(
+            conversacion.numero,
+            mensaje.trim()
+        );
+
+        envioRealizado = true;
+
+        // 3. Obtener el ID que devuelve Meta
+        const whatsappId = respuesta.messages?.[0]?.id;
+
+        if (!whatsappId) {
+            throw new Error("Meta no devolvió el ID del mensaje");
+        }
+
+        // 4. Guardar el mensaje en PostgreSQL
+        await guardarMensajeSaliente({
+            conversacionId,
+            whatsappId,
+            contenido: mensaje.trim(),
+            payload: respuesta
+        });
 
         return res.status(200).json({
-            mensaje: "Mensaje enviado correctamente",
-            data: respuesta
+            mensaje: "Mensaje enviado y guardado correctamente",
+            whatsapp_id: whatsappId
         });
 
     } catch (error) {
+
         console.error("Error al enviar mensaje:", error.response?.data || error.message);
 
+        if (envioRealizado) {
+            return res.status(500).json({
+                error: "El mensaje fue enviado por WhatsApp, pero no pudo guardarse correctamente",
+                enviado: true,
+                guardado: false
+            });
+        }
+
         return res.status(500).json({
-            error: "No se pudo enviar el mensaje"
+            error: "No se pudo enviar el mensaje",
+            enviado: false
         });
     }
 };

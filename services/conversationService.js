@@ -60,8 +60,23 @@ const obtenerMensajesConversacion = async (conversacionId) => {
 
     return resultado.rows;
 };
+const obtenerConversacionParaResponder = async (conversacionId) => {
 
+    const resultado = await pool.query(`
+        SELECT
+            c.id,
+            co.numero
+        FROM conversaciones c
+        INNER JOIN contactos co
+            ON co.id = c.contacto_id
+        WHERE c.id = $1
+        AND c.estado = 'abierta';
+    `, [conversacionId]);
+
+    return resultado.rows[0];
+};
 module.exports = {
     obtenerConversaciones,
-    obtenerMensajesConversacion
+    obtenerMensajesConversacion,
+    obtenerConversacionParaResponder
 };

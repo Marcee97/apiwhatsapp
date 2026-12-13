@@ -74,7 +74,33 @@ const guardarMensaje = async ({ numero, nombre, mensaje }) => {
         client.release();
     }
 };
+const guardarMensajeSaliente = async ({
+    conversacionId,
+    whatsappId,
+    contenido,
+    payload
+}) => {
+
+    await pool.query(`
+        INSERT INTO mensajes (
+            conversacion_id,
+            whatsapp_id,
+            direccion,
+            remitente,
+            tipo,
+            contenido,
+            payload
+        )
+        VALUES ($1, $2, 'saliente', 'empleado', 'text', $3, $4);
+    `, [
+        conversacionId,
+        whatsappId,
+        contenido,
+        payload
+    ]);
+};
 
 module.exports = {
-    guardarMensaje
+    guardarMensaje,
+    guardarMensajeSaliente
 };
