@@ -1,102 +1,96 @@
-const { guardarMensaje } = require("../services/messageService");
 const {
-    actualizarEstadoMensaje
+  guardarMensaje,
+  actualizarEstadoMensaje,
 } = require("../services/messageService");
+const { obtenerEstadoIA } = require("../services/conversationService");
 const verificarWebhook = (req, res) => {
-    const VERIFY_TOKEN = process.env.VERIFY_TOKEN;
+  const VERIFY_TOKEN = process.env.VERIFY_TOKEN;
 
-    const mode = req.query["hub.mode"];
-    const token = req.query["hub.verify_token"];
-    const challenge = req.query["hub.challenge"];
+  const mode = req.query["hub.mode"];
+  const token = req.query["hub.verify_token"];
+  const challenge = req.query["hub.challenge"];
 
-    if (mode === "subscribe" && token === VERIFY_TOKEN) {
-        return res.status(200).send(challenge);
-    }
+  if (mode === "subscribe" && token === VERIFY_TOKEN) {
+    return res.status(200).send(challenge);
+  }
 
-    return res.sendStatus(403);
+  return res.sendStatus(403);
 };
 
 const recibirMensaje = async (req, res) => {
+  try {
+    const entries = req.body.entry || [];
 
-    try {
+    for (const entry of entries) {
+      for (const change of entry.changes || []) {
+        const value = change.value;
 
-        const entries = req.body.entry || [];
+        // Procesar mensajes entrantes
+        if (value.messages) {
+          for (const mensaje of value.messages) {
+            const numero = mensaje.from;
 
-        for (const entry of entries) {
-            for (const change of entry.changes || []) {
+            const contacto = value.contacts?.find((c) => c.wa_id === numero);
 
-                const value = change.value;
+            const nombre = contacto?.profile?.name;
 
-                // Procesar mensajes entrantes
-                if (value.messages) {
+            const conversacionId = await guardarMensaje({
+              numero,
+              nombre,
+              mensaje,
+            });
 
-                    for (const mensaje of value.messages) {
+            // Consultar si la IA está activa para esta conversación
+            const estadoIA = await obtenerEstadoIA(conversacionId);
 
-                        const numero = mensaje.from;
-
-                        const contacto = value.contacts?.find(
-                            c => c.wa_id === numero
-                        );
-
-                        const nombre = contacto?.profile?.name;
-
-                        await guardarMensaje({
-                            numero,
-                            nombre,
-                            mensaje
-                        });
-
-                        console.log("Mensaje recibido:", numero);
-                    }
-                }
-
-                // Procesar estados de mensajes salientes
-                if (value.statuses) {
-
-                    for (const status of value.statuses) {
-
-                        const whatsappId = status.id;
-                        const estado = status.status;
-
-                        const fecha = status.timestamp
-                            ? new Date(Number(status.timestamp) * 1000)
-                            : new Date();
-
-                        const errorDetalle = status.errors
-                            ? JSON.stringify(status.errors)
-                            : null;
-
-                        const actualizados = await actualizarEstadoMensaje({
-                            whatsappId,
-                            estado,
-                            errorDetalle,
-                            fecha
-                        });
-
-                        console.log("Actualización de estado:");
-                        console.log("ID:", whatsappId);
-                        console.log("Estado:", estado);
-
-                        if (actualizados === 0) {
-                            console.log("No se encontró el mensaje en PostgreSQL");
-                        }
-                    }
-                }
-            }
+            console.log("Mensaje recibido:", numero);
+            console.log("Conversación:", conversacionId);
+            console.log("IA activa:", estadoIA?.ia_activa);
+          }
         }
 
-        return res.sendStatus(200);
+        // Procesar estados de mensajes salientes
+        if (value.statuses) {
+          for (const status of value.statuses) {
+            const whatsappId = status.id;
+            const estado = status.status;
 
-    } catch (error) {
+            const fecha = status.timestamp
+              ? new Date(Number(status.timestamp) * 1000)
+              : new Date();
 
-        console.error("Error procesando webhook:", error);
+            const errorDetalle = status.errors
+              ? JSON.stringify(status.errors)
+              : null;
 
-        return res.sendStatus(500);
+            const actualizados = await actualizarEstadoMensaje({
+              whatsappId,
+              estado,
+              errorDetalle,
+              fecha,
+            });
+
+            console.log("Actualización de estado:");
+            console.log("ID:", whatsappId);
+            console.log("Estado:", estado);
+
+            if (actualizados === 0) {
+              console.log("No se encontró el mensaje en PostgreSQL");
+            }
+          }
+        }
+      }
     }
+
+    return res.sendStatus(200);
+  } catch (error) {
+    console.error("Error procesando webhook:", error);
+
+    return res.sendStatus(500);
+  }
 };
 
-
 module.exports = {
-    verificarWebhook,
-    recibirMensaje
+  verificarWebhook,
+  recibirMensaje,
 };

@@ -65,6 +65,7 @@ const guardarMensaje = async ({ numero, nombre, mensaje }) => {
         await client.query("COMMIT");
 
         console.log("Mensaje guardado correctamente");
+        return conversacionId;
 
     } catch (error) {
         await client.query("ROLLBACK");
