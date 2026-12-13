@@ -1,0 +1,80 @@
+const pool = require("../config/database");
+
+const guardarMensaje = async ({ numero, nombre, mensaje }) => {
+    const client = await pool.connect();
+
+    try {
+        await client.query("BEGIN");
+
+        // 1. Buscar o crear el contacto
+        const contacto = await client.query(
+            `
+            INSERT INTO contactos (numero, nombre)
+            VALUES ($1, $2)
+            ON CONFLICT (numero)
+            DO UPDATE SET nombre = COALESCE(EXCLUDED.nombre, contactos.nombre)
+            RETURNING id;
+            `,
+            [numero, nombre || null]
+        );
+
+        const contactoId = contacto.rows[0].id;
+
+        // 2. Buscar o crear una conversación abierta
+        const conversacion = await client.query(
+            `
+            INSERT INTO conversaciones (contacto_id, estado)
+            VALUES ($1, 'abierta')
+            ON CONFLICT (contacto_id) WHERE estado = 'abierta'
+            DO UPDATE SET estado = 'abierta'
+            RETURNING id;
+            `,
+            [contactoId]
+        );
+
+        const conversacionId = conversacion.rows[0].id;
+
+        // 3. Guardar el mensaje
+        const contenido = mensaje.type === "text"
+            ? mensaje.text.body
+            : null;
+
+        await client.query(
+            `
+            INSERT INTO mensajes (
+                conversacion_id,
+                whatsapp_id,
+                direccion,
+                remitente,
+                tipo,
+                contenido,
+                payload
+            )
+            VALUES ($1, $2, 'entrante', 'cliente', $3, $4, $5)
+            ON CONFLICT (whatsapp_id) DO NOTHING;
+            `,
+            [
+                conversacionId,
+                mensaje.id,
+                mensaje.type,
+                contenido,
+                mensaje
+            ]
+        );
+
+        await client.query("COMMIT");
+
+        console.log("Mensaje guardado correctamente");
+
+    } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+
+    } finally {
+        client.release();
+    }
+};
+
+module.exports = {
+    guardarMensaje
+};

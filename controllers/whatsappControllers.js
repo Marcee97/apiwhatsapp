@@ -1,3 +1,4 @@
+const { guardarMensaje } = require("../services/messageService");
 const verificarWebhook = (req, res) => {
     const VERIFY_TOKEN = process.env.VERIFY_TOKEN;
 
@@ -12,37 +13,45 @@ const verificarWebhook = (req, res) => {
     return res.sendStatus(403);
 };
 
-const recibirMensaje = (req, res) => {
-    const entries = req.body.entry || [];
+const recibirMensaje = async (req, res) => {
+    try {
+        const entries = req.body.entry || [];
 
-    for (const entry of entries) {
-        for (const change of entry.changes || []) {
+        for (const entry of entries) {
+            for (const change of entry.changes || []) {
 
-            const value = change.value;
+                const value = change.value;
 
-            if (value.messages) {
-                for (const mensaje of value.messages) {
+                if (value.messages) {
+                    for (const mensaje of value.messages) {
 
-                    const numero = mensaje.from;
-                    const tipo = mensaje.type;
-                    const id = mensaje.id;
+                        const numero = mensaje.from;
 
-                    console.log("Nuevo mensaje recibido");
-                    console.log("Número:", numero);
-                    console.log("Tipo:", tipo);
-                    console.log("ID:", id);
+                        const contacto = value.contacts?.find(
+                            c => c.wa_id === numero
+                        );
 
-                    if (tipo === "text") {
-                        const texto = mensaje.text.body;
+                        const nombre = contacto?.profile?.name;
 
-                        console.log("Mensaje:", texto);
+                        await guardarMensaje({
+                            numero,
+                            nombre,
+                            mensaje
+                        });
+
+                        console.log("Mensaje procesado:", numero);
                     }
                 }
             }
         }
-    }
 
-    return res.sendStatus(200);
+        return res.sendStatus(200);
+
+    } catch (error) {
+        console.error("Error procesando mensaje:", error);
+
+        return res.sendStatus(500);
+    }
 };
 
 
