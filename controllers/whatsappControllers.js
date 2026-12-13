@@ -3,7 +3,10 @@ const {
   guardarMensaje,
   actualizarEstadoMensaje,
 } = require("../services/messageService");
-const { obtenerEstadoIA } = require("../services/conversationService");
+const {
+  obtenerEstadoIA,
+  obtenerUltimosMensajes,
+} = require("../services/conversationService");
 const verificarWebhook = (req, res) => {
   const VERIFY_TOKEN = process.env.VERIFY_TOKEN;
 
@@ -51,9 +54,14 @@ const recibirMensaje = async (req, res) => {
             if (estadoIA?.ia_activa) {
               esperarMensajes(conversacionId, async () => {
                 // Por ahora solamente comprobamos que terminó la espera.
-                console.log(
-                  `Pasaron 5 segundos sin nuevos mensajes. Conversación: ${conversacionId}`,
+                const mensajes = await obtenerUltimosMensajes(
+                  conversacionId,
+                  10,
                 );
+
+                console.log("Terminó la espera de 5 segundos.");
+                console.log("Conversación:", conversacionId);
+                console.log("Mensajes para procesar:", mensajes);
               });
             }
           }

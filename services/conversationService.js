@@ -96,10 +96,27 @@ const obtenerEstadoIA = async (conversacionId) => {
 
     return resultado.rows[0];
 };
+const obtenerUltimosMensajes = async (conversacionId, cantidad = 10) => {
+    const resultado = await pool.query(`
+        SELECT
+            direccion,
+            remitente,
+            tipo,
+            contenido,
+            fecha
+        FROM mensajes
+        WHERE conversacion_id = $1
+        ORDER BY fecha DESC, id DESC
+        LIMIT $2;
+    `, [conversacionId, cantidad]);
+
+    return resultado.rows.reverse();
+};
 module.exports = {
     obtenerConversaciones,
     obtenerMensajesConversacion,
     obtenerConversacionParaResponder,
     cambiarEstadoIA,
-    obtenerEstadoIA
+    obtenerEstadoIA,
+    obtenerUltimosMensajes
 };
