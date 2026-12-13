@@ -36,7 +36,8 @@ const enviarMensajeController = async (req, res) => {
         error: "No se encontró una conversación abierta",
       });
     }
-
+// 2. Pausar la IA porque intervino un empleado
+await cambiarEstadoIA(conversacionId, false);
     // 2. Enviar el mensaje por WhatsApp
     const respuesta = await enviarMensaje(conversacion.numero, mensaje.trim());
 
