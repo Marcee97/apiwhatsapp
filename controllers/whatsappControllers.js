@@ -12,10 +12,35 @@ const verificarWebhook = (req, res) => {
     return res.sendStatus(403);
 };
 
-
 const recibirMensaje = (req, res) => {
-    console.log("Notificación recibida:");
-    console.log(JSON.stringify(req.body, null, 2));
+    const entries = req.body.entry || [];
+
+    for (const entry of entries) {
+        for (const change of entry.changes || []) {
+
+            const value = change.value;
+
+            if (value.messages) {
+                for (const mensaje of value.messages) {
+
+                    const numero = mensaje.from;
+                    const tipo = mensaje.type;
+                    const id = mensaje.id;
+
+                    console.log("Nuevo mensaje recibido");
+                    console.log("Número:", numero);
+                    console.log("Tipo:", tipo);
+                    console.log("ID:", id);
+
+                    if (tipo === "text") {
+                        const texto = mensaje.text.body;
+
+                        console.log("Mensaje:", texto);
+                    }
+                }
+            }
+        }
+    }
 
     return res.sendStatus(200);
 };
