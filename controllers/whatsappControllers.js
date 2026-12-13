@@ -1,3 +1,4 @@
+const { esperarMensajes } = require("../services/iaQueueService");
 const {
   guardarMensaje,
   actualizarEstadoMensaje,
@@ -46,6 +47,15 @@ const recibirMensaje = async (req, res) => {
             console.log("Mensaje recibido:", numero);
             console.log("Conversación:", conversacionId);
             console.log("IA activa:", estadoIA?.ia_activa);
+
+            if (estadoIA?.ia_activa) {
+              esperarMensajes(conversacionId, async () => {
+                // Por ahora solamente comprobamos que terminó la espera.
+                console.log(
+                  `Pasaron 5 segundos sin nuevos mensajes. Conversación: ${conversacionId}`,
+                );
+              });
+            }
           }
         }
 
