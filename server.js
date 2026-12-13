@@ -1,3 +1,4 @@
+
 const express = require("express");
 require("dotenv").config();
 
@@ -7,9 +8,10 @@ app.use(express.json());
 
 const PORT = process.env.PORT || 3000;
 
-const whatsappRoutes = require("./routes/whatsappRoutes");
+// Router principal
+const routes = require("./routes");
 
-app.use("/", whatsappRoutes);
+app.use("/", routes);
 
 app.get("/", (req, res) => {
     res.send("Servidor funcionando");
