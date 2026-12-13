@@ -79,7 +79,8 @@ const guardarMensajeSaliente = async ({
     conversacionId,
     whatsappId,
     contenido,
-    payload
+    payload,
+    remitente = "empleado"
 }) => {
 
     await pool.query(`
@@ -94,14 +95,16 @@ const guardarMensajeSaliente = async ({
             estado_envio,
             estado_actualizado_en
         )
-        VALUES ($1, $2, 'saliente', 'empleado', 'text', $3, $4, 'sent', NOW());
+        VALUES ($1, $2, 'saliente', $3, 'text', $4, $5, 'sent', NOW());
     `, [
         conversacionId,
         whatsappId,
+        remitente,
         contenido,
         payload
     ]);
 };
+
 const actualizarEstadoMensaje = async ({
     whatsappId,
     estado,

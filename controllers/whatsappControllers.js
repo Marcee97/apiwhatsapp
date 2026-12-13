@@ -2,12 +2,16 @@ const { esperarMensajes } = require("../services/iaQueueService");
 const {
   guardarMensaje,
   actualizarEstadoMensaje,
+  guardarMensajeSaliente,
 } = require("../services/messageService");
 const {
   obtenerEstadoIA,
   obtenerUltimosMensajes,
+  obtenerConversacionParaResponder,
 } = require("../services/conversationService");
 const { generarRespuesta } = require("../services/iaService");
+const { enviarMensaje } = require("../services/whatsappService");
+
 const verificarWebhook = (req, res) => {
   const VERIFY_TOKEN = process.env.VERIFY_TOKEN;
 
@@ -54,19 +58,75 @@ const recibirMensaje = async (req, res) => {
 
             if (estadoIA?.ia_activa) {
               esperarMensajes(conversacionId, async () => {
+                // 1. Comprobar que la IA siga activa
+                const estadoIA = await obtenerEstadoIA(conversacionId);
+
+                if (!estadoIA?.ia_activa) {
+                  console.log("La IA fue pausada. No se enviará respuesta.");
+                  return;
+                }
+
+                // 2. Obtener los últimos 10 mensajes
                 const mensajes = await obtenerUltimosMensajes(
                   conversacionId,
                   10,
                 );
 
-                const historial = mensajes.map((mensaje) => ({
-                  role: mensaje.direccion === "entrante" ? "user" : "assistant",
-                  content: mensaje.contenido,
-                }));
+                // 3. Preparar el historial para Groq
+                const historial = mensajes
+                  .filter((mensaje) => mensaje.contenido)
+                  .map((mensaje) => ({
+                    role:
+                      mensaje.direccion === "entrante" ? "user" : "assistant",
+                    content: mensaje.contenido,
+                  }));
 
+                // 4. Generar respuesta
                 const respuesta = await generarRespuesta(historial);
 
-                console.log("Respuesta generada poor IA:", respuesta);
+                console.log("Respuesta generada por IA:", respuesta);
+
+                // 5. Volver a comprobar que la IA siga activa
+                const estadoActual = await obtenerEstadoIA(conversacionId);
+
+                if (!estadoActual?.ia_activa) {
+                  console.log("La IA fue pausada durante la generación.");
+                  return;
+                }
+
+                // 6. Obtener el número del cliente
+                const conversacion =
+                  await obtenerConversacionParaResponder(conversacionId);
+
+                if (!conversacion) {
+                  console.log("No se encontró una conversación abierta.");
+                  return;
+                }
+
+                // 7. Enviar respuesta por WhatsApp
+                const respuestaMeta = await enviarMensaje(
+                  conversacion.numero,
+                  respuesta,
+                );
+
+                const whatsappId = respuestaMeta.messages?.[0]?.id;
+
+                if (!whatsappId) {
+                  throw new Error("Meta no devolvió el ID del mensaje.");
+                }
+
+                // 8. Guardar respuesta en PostgreSQL
+                await guardarMensajeSaliente({
+                  conversacionId,
+                  whatsappId,
+                  contenido: respuesta,
+                  payload: respuestaMeta,
+                  remitente: "ia",
+                });
+
+                console.log(
+                  "Respuesta de IA enviada y guardada correctamente.",
+                );
               });
             }
           }
