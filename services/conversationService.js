@@ -39,7 +39,29 @@ const obtenerConversaciones = async () => {
 
     return resultado.rows;
 };
+const obtenerMensajesConversacion = async (conversacionId) => {
+
+    const resultado = await pool.query(`
+        SELECT
+            m.id,
+            m.whatsapp_id,
+            m.direccion,
+            m.remitente,
+            m.tipo,
+            m.contenido,
+            m.fecha
+
+        FROM mensajes m
+
+        WHERE m.conversacion_id = $1
+
+        ORDER BY m.fecha ASC, m.id ASC;
+    `, [conversacionId]);
+
+    return resultado.rows;
+};
 
 module.exports = {
-    obtenerConversaciones
+    obtenerConversaciones,
+    obtenerMensajesConversacion
 };

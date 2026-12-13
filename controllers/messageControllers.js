@@ -1,7 +1,9 @@
 const { enviarMensaje } = require("../services/whatsappService.js");
 const {
-    obtenerConversaciones
+    obtenerConversaciones,
+    obtenerMensajesConversacion
 } = require("../services/conversationService");
+
 const enviarMensajeController = async (req, res) => {
     try {
         const { numero, mensaje } = req.body;
@@ -46,8 +48,37 @@ const obtenerConversacionesController = async (req, res) => {
         });
     }
 };
+const obtenerMensajesConversacionController = async (req, res) => {
+    try {
+
+        const conversacionId = Number(req.params.id);
+
+        if (!Number.isInteger(conversacionId) || conversacionId <= 0) {
+            return res.status(400).json({
+                error: "ID de conversación inválido"
+            });
+        }
+
+        const mensajes = await obtenerMensajesConversacion(conversacionId);
+
+        return res.status(200).json({
+            conversacion_id: conversacionId,
+            total: mensajes.length,
+            mensajes
+        });
+
+    } catch (error) {
+
+        console.error("Error al obtener mensajes:", error);
+
+        return res.status(500).json({
+            error: "No se pudieron obtener los mensajes"
+        });
+    }
+};
 
 module.exports = {
     enviarMensajeController,
-    obtenerConversacionesController
+    obtenerConversacionesController,
+    obtenerMensajesConversacionController
 };
