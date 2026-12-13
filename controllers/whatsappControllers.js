@@ -59,7 +59,7 @@ const recibirMensaje = async (req, res) => {
                   10,
                 );
 
-                console.log("Terminó la espera de 5 segundos.");
+                console.log("Terminó la espera de 5 segundoss.");
                 console.log("Conversación:", conversacionId);
                 console.log("Mensajes para procesar:", mensajes);
               });
