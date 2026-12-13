@@ -89,9 +89,11 @@ const guardarMensajeSaliente = async ({
             remitente,
             tipo,
             contenido,
-            payload
+            payload,
+            estado_envio,
+            estado_actualizado_en
         )
-        VALUES ($1, $2, 'saliente', 'empleado', 'text', $3, $4);
+        VALUES ($1, $2, 'saliente', 'empleado', 'text', $3, $4, 'sent', NOW());
     `, [
         conversacionId,
         whatsappId,
@@ -99,8 +101,34 @@ const guardarMensajeSaliente = async ({
         payload
     ]);
 };
+const actualizarEstadoMensaje = async ({
+    whatsappId,
+    estado,
+    errorDetalle,
+    fecha
+}) => {
+
+    const resultado = await pool.query(`
+        UPDATE mensajes
+        SET
+            estado_envio = $1,
+            error_detalle = $2,
+            estado_actualizado_en = $3
+        WHERE whatsapp_id = $4
+        AND direccion = 'saliente'
+        RETURNING id;
+    `, [
+        estado,
+        errorDetalle,
+        fecha,
+        whatsappId
+    ]);
+
+    return resultado.rowCount;
+};
 
 module.exports = {
     guardarMensaje,
-    guardarMensajeSaliente
+    guardarMensajeSaliente,
+    actualizarEstadoMensaje
 };

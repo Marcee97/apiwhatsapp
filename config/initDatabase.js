@@ -41,6 +41,12 @@ const crearTablas = async () => {
                 payload JSONB
             );
         `);
+        await pool.query(`
+    ALTER TABLE mensajes
+    ADD COLUMN IF NOT EXISTS estado_envio VARCHAR(20),
+    ADD COLUMN IF NOT EXISTS error_detalle TEXT,
+    ADD COLUMN IF NOT EXISTS estado_actualizado_en TIMESTAMP;
+`);
 
         console.log("Tablas creadas correctamente");
 

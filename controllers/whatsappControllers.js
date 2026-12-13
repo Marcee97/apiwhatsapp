@@ -1,4 +1,7 @@
 const { guardarMensaje } = require("../services/messageService");
+const {
+    actualizarEstadoMensaje
+} = require("../services/messageService");
 const verificarWebhook = (req, res) => {
     const VERIFY_TOKEN = process.env.VERIFY_TOKEN;
 
@@ -14,7 +17,9 @@ const verificarWebhook = (req, res) => {
 };
 
 const recibirMensaje = async (req, res) => {
+
     try {
+
         const entries = req.body.entry || [];
 
         for (const entry of entries) {
@@ -22,7 +27,9 @@ const recibirMensaje = async (req, res) => {
 
                 const value = change.value;
 
+                // Procesar mensajes entrantes
                 if (value.messages) {
+
                     for (const mensaje of value.messages) {
 
                         const numero = mensaje.from;
@@ -39,7 +46,40 @@ const recibirMensaje = async (req, res) => {
                             mensaje
                         });
 
-                        console.log("Mensaje procesado:", numero);
+                        console.log("Mensaje recibido:", numero);
+                    }
+                }
+
+                // Procesar estados de mensajes salientes
+                if (value.statuses) {
+
+                    for (const status of value.statuses) {
+
+                        const whatsappId = status.id;
+                        const estado = status.status;
+
+                        const fecha = status.timestamp
+                            ? new Date(Number(status.timestamp) * 1000)
+                            : new Date();
+
+                        const errorDetalle = status.errors
+                            ? JSON.stringify(status.errors)
+                            : null;
+
+                        const actualizados = await actualizarEstadoMensaje({
+                            whatsappId,
+                            estado,
+                            errorDetalle,
+                            fecha
+                        });
+
+                        console.log("Actualización de estado:");
+                        console.log("ID:", whatsappId);
+                        console.log("Estado:", estado);
+
+                        if (actualizados === 0) {
+                            console.log("No se encontró el mensaje en PostgreSQL");
+                        }
                     }
                 }
             }
@@ -48,7 +88,8 @@ const recibirMensaje = async (req, res) => {
         return res.sendStatus(200);
 
     } catch (error) {
-        console.error("Error procesando mensaje:", error);
+
+        console.error("Error procesando webhook:", error);
 
         return res.sendStatus(500);
     }
