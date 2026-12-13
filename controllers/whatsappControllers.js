@@ -66,7 +66,7 @@ const recibirMensaje = async (req, res) => {
 
                 const respuesta = await generarRespuesta(historial);
 
-                console.log("Respuesta generada por IA:", respuesta);
+                console.log("Respuesta generada poor IA:", respuesta);
               });
             }
           }
