@@ -75,14 +75,15 @@ const guardarMensaje = async ({ numero, nombre, mensaje }) => {
         client.release();
     }
 };
+
 const guardarMensajeSaliente = async ({
     conversacionId,
     whatsappId,
     contenido,
     payload,
-    remitente = "empleado"
+    remitente = "empleado",
+    tipo = "text"
 }) => {
-
     await pool.query(`
         INSERT INTO mensajes (
             conversacion_id,
@@ -95,15 +96,17 @@ const guardarMensajeSaliente = async ({
             estado_envio,
             estado_actualizado_en
         )
-        VALUES ($1, $2, 'saliente', $3, 'text', $4, $5, 'sent', NOW());
+        VALUES ($1, $2, 'saliente', $3, $4, $5, $6, 'sent', NOW());
     `, [
         conversacionId,
         whatsappId,
         remitente,
+        tipo,
         contenido,
         payload
     ]);
 };
+
 
 const actualizarEstadoMensaje = async ({
     whatsappId,

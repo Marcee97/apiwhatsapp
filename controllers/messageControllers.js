@@ -1,5 +1,3 @@
-const { enviarMensaje } = require("../services/whatsappService");
-
 const { guardarMensajeSaliente } = require("../services/messageService");
 
 const {
@@ -8,7 +6,8 @@ const {
   obtenerConversacionParaResponder,
   cambiarEstadoIA,
 } = require("../services/conversationService");
-
+const { subirVideo } = require("../services/mediaService");
+const { enviarVideo, enviarMensaje } = require("../services/whatsappService");
 const enviarMensajeController = async (req, res) => {
   let envioRealizado = false;
 
@@ -36,8 +35,8 @@ const enviarMensajeController = async (req, res) => {
         error: "No se encontró una conversación abierta",
       });
     }
-// 2. Pausar la IA porque intervino un empleado
-await cambiarEstadoIA(conversacionId, false);
+    // 2. Pausar la IA porque intervino un empleado
+    await cambiarEstadoIA(conversacionId, false);
     // 2. Enviar el mensaje por WhatsApp
     const respuesta = await enviarMensaje(conversacion.numero, mensaje.trim());
 
@@ -48,7 +47,10 @@ await cambiarEstadoIA(conversacionId, false);
 
     if (!whatsappId) {
       throw new Error("Meta no devolvió el ID del mensaje");
+      
     }
+   
+   
 
     // 4. Guardar el mensaje en PostgreSQL
     await guardarMensajeSaliente({
@@ -83,6 +85,77 @@ await cambiarEstadoIA(conversacionId, false);
     });
   }
 };
+
+const enviarVideoController = async (req, res) => {
+  let envioRealizado = false;
+
+  try {
+    const conversacionId = Number(req.body.conversacion_id);
+    const caption = req.body.caption || "";
+
+    if (!Number.isInteger(conversacionId) || conversacionId <= 0) {
+      return res.status(400).json({
+        error: "ID de conversación inválido",
+      });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({
+        error: "No se recibió ningún video",
+      });
+    }
+
+    const conversacion = await obtenerConversacionParaResponder(conversacionId);
+
+    if (!conversacion) {
+      return res.status(404).json({
+        error: "No se encontró una conversación abierta",
+      });
+    }
+
+    // Pausar la IA porque intervino un empleado
+    await cambiarEstadoIA(conversacionId, false);
+
+    // Subir el video a Meta
+    const mediaId = await subirVideo(req.file);
+
+    // Enviar el video al cliente
+    const respuesta = await enviarVideo(conversacion.numero, mediaId, caption);
+
+    envioRealizado = true;
+
+    const whatsappId = respuesta.messages?.[0]?.id;
+
+    if (!whatsappId) {
+      throw new Error("Meta no devolvió el ID del mensaje");
+    }
+await guardarMensajeSaliente({
+    conversacionId,
+    whatsappId,
+    contenido: caption || null,
+    payload: respuesta,
+    remitente: "empleado",
+    tipo: "video",
+});
+    return res.status(200).json({
+      mensaje: "Video enviado correctamente",
+      whatsapp_id: whatsappId,
+      media_id: mediaId,
+    });
+  } catch (error) {
+    console.error(
+      "Error al enviar video:",
+      error.response?.data || error.message,
+    );
+
+    return res.status(500).json({
+      error: envioRealizado
+        ? "El video fue enviado, pero ocurrió un error posterior"
+        : "No se pudo enviar el video",
+    });
+  }
+};
+
 const obtenerConversacionesController = async (req, res) => {
   try {
     const conversaciones = await obtenerConversaciones();
@@ -168,4 +241,5 @@ module.exports = {
   obtenerConversacionesController,
   obtenerMensajesConversacionController,
   cambiarEstadoIAController,
+  enviarVideoController,
 };
