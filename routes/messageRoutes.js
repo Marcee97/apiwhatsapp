@@ -7,7 +7,7 @@ const {
 } = require("../controllers/messageControllers.js");
 const upload = require("../config/multer");
 
-const { enviarVideoController } = require("../controllers/messageController");
+const { enviarVideoController } = require("../controllers/messageControllers.js");
 const router = express.Router();
 
 router.post("/send", enviarMensajeController);

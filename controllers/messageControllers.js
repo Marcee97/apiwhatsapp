@@ -6,7 +6,7 @@ const {
   obtenerConversacionParaResponder,
   cambiarEstadoIA,
 } = require("../services/conversationService");
-const { subirVideo } = require("../services/mediaService");
+const { subirVideo } = require("../services/mediaServices.js");
 const { enviarVideo, enviarMensaje } = require("../services/whatsappService");
 const enviarMensajeController = async (req, res) => {
   let envioRealizado = false;
