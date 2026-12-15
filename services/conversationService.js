@@ -6,6 +6,7 @@ const obtenerConversaciones = async () => {
         SELECT
             c.id AS conversacion_id,
             c.estado,
+            c.ia_activa,
             c.creada_en,
 
             co.id AS contacto_id,
