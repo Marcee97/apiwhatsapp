@@ -7,7 +7,7 @@ const {
   cambiarEstadoIA,
 } = require("../services/conversationService");
 const { subirVideo } = require("../services/mediaServices.js");
-const { enviarVideo, enviarMensaje } = require("../services/whatsappService");
+const { enviarVideo, enviarMensaje, enviarMedia } = require("../services/whatsappService");
 const enviarMensajeController = async (req, res) => {
   let envioRealizado = false;
 
@@ -236,9 +236,70 @@ const cambiarEstadoIAController = async (req, res) => {
     });
   }
 };
+
+const enviarMediaController = async (req, res) => {
+  try {
+    const conversacionId = Number(req.body.conversacion_id);
+    const { tipo, url } = req.body;
+    const caption = (req.body.caption || "").trim();
+
+    const urlValida =
+      typeof url === "string" &&
+      url.startsWith(`https://res.cloudinary.com/${process.env.CLOUDINARY_CLOUD_NAME}/`);
+
+    if (
+      !Number.isInteger(conversacionId) ||
+      conversacionId <= 0 ||
+      !["image", "video"].includes(tipo) ||
+      !urlValida
+    ) {
+      return res.status(400).json({ error: "Datos del archivo inválidos" });
+    }
+
+    const conversacion = await obtenerConversacionParaResponder(conversacionId);
+
+    if (!conversacion) {
+      return res.status(404).json({ error: "No se encontró una conversación abierta" });
+    }
+
+    await cambiarEstadoIA(conversacionId, false);
+
+    const respuesta = await enviarMedia(conversacion.numero, tipo, url, caption);
+    const whatsappId = respuesta.messages?.[0]?.id;
+
+    if (!whatsappId) {
+      throw new Error("Meta no devolvió el ID del mensaje");
+    }
+
+    await guardarMensajeSaliente({
+      conversacionId,
+      whatsappId,
+      contenido: caption || null,
+      payload: respuesta,
+      remitente: "empleado",
+      tipo,
+      mediaUrl: url,
+    });
+
+    return res.status(200).json({ mensaje: "Archivo enviado correctamente", whatsapp_id: whatsappId });
+  } catch (error) {
+    console.error("Error al enviar archivo:", error.response?.data || error.message);
+
+    return res.status(500).json({
+      error:
+        error.response?.data?.error?.message ||
+        error.message ||
+        "No se pudo enviar el archivo",
+    });
+  }
+};
+
+
 module.exports = {
   enviarMensajeController,
   obtenerConversacionesController,
+  enviarMediaController,
+
   obtenerMensajesConversacionController,
   cambiarEstadoIAController,
   enviarVideoController,

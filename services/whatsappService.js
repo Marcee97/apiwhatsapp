@@ -53,8 +53,24 @@ const enviarVideo = async (numero, mediaId, caption = "") => {
 
     return respuesta.data;
 };
+const enviarMedia = async (numero, tipo, url, caption) => {
+  const payload = {
+    messaging_product: "whatsapp",
+    to: numero,
+    type: tipo, // "image" o "video"
+    [tipo]: { link: url, ...(caption ? { caption } : {}) },
+  };
 
+  const respuesta = await axios.post(
+    `https://graph.facebook.com/v27.0/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`,
+    payload,
+    { headers: { Authorization: `Bearer ${process.env.WHATSAPP_ACCESS_TOKEN}` } },
+  );
+
+  return respuesta.data;
+};
 module.exports = {
     enviarMensaje,
-    enviarVideo
+    enviarVideo,
+    enviarMedia
 };

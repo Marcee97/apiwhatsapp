@@ -46,7 +46,9 @@ const crearTablas = async () => {
     ADD COLUMN IF NOT EXISTS estado_envio VARCHAR(20),
     ADD COLUMN IF NOT EXISTS error_detalle TEXT,
     ADD COLUMN IF NOT EXISTS estado_actualizado_en TIMESTAMP;
+    ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS media_url TEXT;
 `);
+
 await pool.query(`
     ALTER TABLE conversaciones
     ADD COLUMN IF NOT EXISTS ia_activa BOOLEAN NOT NULL DEFAULT TRUE,
