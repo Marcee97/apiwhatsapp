@@ -1,5 +1,5 @@
 const pool = require("../config/database");
-
+const { emitir } = require("./socketService");
 const guardarMensaje = async ({ numero, nombre, mensaje }) => {
     const client = await pool.connect();
 
@@ -62,7 +62,12 @@ const guardarMensaje = async ({ numero, nombre, mensaje }) => {
             ]
         );
 
-        await client.query("COMMIT");
+       await client.query("COMMIT");
+
+emitir("panel:actualizar", { conversacionId });
+
+console.log("Mensaje guardado correctamentee");
+return conversacionId;
 
         console.log("Mensaje guardado correctamente");
         return conversacionId;
@@ -107,6 +112,7 @@ const guardarMensajeSaliente = async ({
         payload,
         mediaUrl
     ]);
+     emitir("panel:actualizar", { conversacionId });
 };
 
 
@@ -132,6 +138,9 @@ const actualizarEstadoMensaje = async ({
         fecha,
         whatsappId
     ]);
+if (resultado.rowCount > 0) {
+    emitir("panel:actualizar");
+}
 
     return resultado.rowCount;
 };

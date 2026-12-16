@@ -1,5 +1,8 @@
 
 const express = require("express");
+const http = require("http");
+const { iniciarSockets } = require("./services/socketService");
+
 require("dotenv").config();
 const cors = require("cors");
 const app = express();
@@ -18,6 +21,9 @@ app.get("/", (req, res) => {
     res.send("Servidor funcionando");
 });
 
-app.listen(PORT, () => {
+const server = http.createServer(app);
+iniciarSockets(server);
+
+server.listen(PORT, () => {
     console.log(`Servidor escuchando en puerto ${PORT}`);
 });

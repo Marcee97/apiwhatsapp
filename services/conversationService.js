@@ -1,5 +1,5 @@
 const pool = require("../config/database");
-
+const { emitir } = require("./socketService");
 const obtenerConversaciones = async () => {
 
     const resultado = await pool.query(`
@@ -86,8 +86,13 @@ const cambiarEstadoIA = async (conversacionId, iaActiva) => {
         AND estado = 'abierta'
         RETURNING id, ia_activa, ia_actualizada_en;
     `, [iaActiva, conversacionId]);
+  const fila = resultado.rows[0];
 
-    return resultado.rows[0];
+    if (fila) {
+        emitir("panel:actualizar", { conversacionId });
+    }
+
+    return fila;
 };
 const obtenerEstadoIA = async (conversacionId) => {
     const resultado = await pool.query(`
