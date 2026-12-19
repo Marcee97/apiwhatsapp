@@ -5,13 +5,14 @@ const MENSAJE_DERIVACION =
 const {
   guardarMensaje,
   actualizarEstadoMensaje,
-  guardarMensajeSaliente,
+  guardarMensajeSaliente
 } = require("../services/messageService");
 
 const {
   obtenerEstadoIA,
   obtenerUltimosMensajes,
   obtenerConversacionParaResponder,
+  marcarRequiereAtencion
 } = require("../services/conversationService");
 const { generarRespuesta } = require("../services/iaService");
 const { enviarMensaje } = require("../services/whatsappService");
