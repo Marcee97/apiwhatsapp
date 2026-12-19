@@ -36,9 +36,9 @@ const guardarMensaje = async ({ numero, nombre, mensaje }) => {
         const conversacionId = conversacion.rows[0].id;
 
         // 3. Guardar el mensaje
-        const contenido = mensaje.type === "text"
-            ? mensaje.text.body
-            : null;
+       const contenido = mensaje.type === "text"
+    ? mensaje.text.body
+    : mensaje[mensaje.type]?.caption ?? null;
 
         await client.query(
             `
@@ -120,7 +120,34 @@ const guardarMensajeSaliente = async ({
     emitir("panel:actualizar", { conversacionId });
 };
 
+const actualizarMediaMensaje = async ({ whatsappId, mediaUrl }) => {
+    const resultado = await pool.query(`
+        UPDATE mensajes
+        SET media_url = $1,
+            error_detalle = NULL
+        WHERE whatsapp_id = $2
+        AND direccion = 'entrante'
+        RETURNING conversacion_id;
+    `, [mediaUrl, whatsappId]);
 
+    if (resultado.rows[0]) {
+        emitir("panel:actualizar", { conversacionId: resultado.rows[0].conversacion_id });
+    }
+};
+
+const marcarErrorMedia = async ({ whatsappId, detalle }) => {
+    const resultado = await pool.query(`
+        UPDATE mensajes
+        SET error_detalle = $1
+        WHERE whatsapp_id = $2
+        AND direccion = 'entrante'
+        RETURNING conversacion_id;
+    `, [detalle, whatsappId]);
+
+    if (resultado.rows[0]) {
+        emitir("panel:actualizar", { conversacionId: resultado.rows[0].conversacion_id });
+    }
+};
 const actualizarEstadoMensaje = async ({
     whatsappId,
     estado,
@@ -153,5 +180,7 @@ if (resultado.rowCount > 0) {
 module.exports = {
     guardarMensaje,
     guardarMensajeSaliente,
-    actualizarEstadoMensaje
+    actualizarEstadoMensaje,
+    actualizarMediaMensaje,
+    marcarErrorMedia
 };

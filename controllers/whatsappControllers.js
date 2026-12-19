@@ -5,14 +5,14 @@ const MENSAJE_DERIVACION =
 const {
   guardarMensaje,
   actualizarEstadoMensaje,
-  guardarMensajeSaliente
+  guardarMensajeSaliente,
 } = require("../services/messageService");
-
+const { procesarMediaEntrante } = require("../services/mediaEntranteService");
 const {
   obtenerEstadoIA,
   obtenerUltimosMensajes,
   obtenerConversacionParaResponder,
-  marcarRequiereAtencion
+  marcarRequiereAtencion,
 } = require("../services/conversationService");
 const { generarRespuesta } = require("../services/iaService");
 const { enviarMensaje } = require("../services/whatsappService");
@@ -58,6 +58,11 @@ const recibirMensaje = async (req, res) => {
             const motivoAtencion = MOTIVOS_ATENCION[mensaje.type];
 
             if (motivoAtencion) {
+              // Descarga y subida en segundo plano (sin await): el webhook responde enseguida
+              procesarMediaEntrante(mensaje).catch((error) =>
+                console.error("Error en procesarMediaEntrante:", error),
+              );
+
               const esNueva = await marcarRequiereAtencion(
                 conversacionId,
                 motivoAtencion,

@@ -55,6 +55,7 @@ const obtenerMensajesConversacion = async (conversacionId) => {
             m.tipo,
             m.contenido,
             m.media_url,
+            m.error_detalle,
             m.fecha
 
         FROM mensajes m
