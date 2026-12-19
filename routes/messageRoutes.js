@@ -3,7 +3,7 @@ const {
   enviarMensajeController,
   obtenerConversacionesController,
   obtenerMensajesConversacionController,
-  cambiarEstadoIAController, enviarMediaController
+  cambiarEstadoIAController, enviarMediaController, marcarAtendidaController
 } = require("../controllers/messageControllers.js");
 const upload = require("../config/multer");
 
@@ -16,4 +16,5 @@ router.get("/conversations", obtenerConversacionesController);
 router.get("/conversations/:id", obtenerMensajesConversacionController);
 router.patch("/conversations/:id/ia", cambiarEstadoIAController);
 router.post("/send-media", enviarMediaController);
+router.patch("/conversations/:id/atendida", marcarAtendidaController);
 module.exports = router;

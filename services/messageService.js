@@ -1,5 +1,6 @@
 const pool = require("../config/database");
 const { emitir } = require("./socketService");
+const { marcarAtendida } = require("./conversationService");
 const guardarMensaje = async ({ numero, nombre, mensaje }) => {
     const client = await pool.connect();
 
@@ -112,7 +113,11 @@ const guardarMensajeSaliente = async ({
         payload,
         mediaUrl
     ]);
-     emitir("panel:actualizar", { conversacionId });
+        if (remitente === "empleado") {
+        await marcarAtendida(conversacionId);
+    }
+
+    emitir("panel:actualizar", { conversacionId });
 };
 
 

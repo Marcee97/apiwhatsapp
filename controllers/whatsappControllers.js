@@ -1,9 +1,13 @@
 const { esperarMensajes } = require("../services/iaQueueService");
+const MOTIVOS_ATENCION = { image: "imagen", video: "video" };
+const MENSAJE_DERIVACION =
+  "Recibimos tu archivo. Te derivamos con un asesor que te va a responder a la brevedad.";
 const {
   guardarMensaje,
   actualizarEstadoMensaje,
   guardarMensajeSaliente,
 } = require("../services/messageService");
+
 const {
   obtenerEstadoIA,
   obtenerUltimosMensajes,
@@ -48,6 +52,41 @@ const recibirMensaje = async (req, res) => {
               nombre,
               mensaje,
             });
+
+            // Foto o video: se marca el chat, se pausa la IA y se avisa al cliente
+            const motivoAtencion = MOTIVOS_ATENCION[mensaje.type];
+
+            if (motivoAtencion) {
+              const esNueva = await marcarRequiereAtencion(
+                conversacionId,
+                motivoAtencion,
+              );
+
+              if (esNueva) {
+                try {
+                  const respuestaMeta = await enviarMensaje(
+                    numero,
+                    MENSAJE_DERIVACION,
+                  );
+                  const whatsappId = respuestaMeta.messages?.[0]?.id;
+
+                  if (whatsappId) {
+                    await guardarMensajeSaliente({
+                      conversacionId,
+                      whatsappId,
+                      contenido: MENSAJE_DERIVACION,
+                      payload: respuestaMeta,
+                      remitente: "ia",
+                    });
+                  }
+                } catch (error) {
+                  console.error(
+                    "Error al avisar la derivación:",
+                    error.response?.data || error.message,
+                  );
+                }
+              }
+            }
 
             // Consultar si la IA está activa para esta conversación
             const estadoIA = await obtenerEstadoIA(conversacionId);

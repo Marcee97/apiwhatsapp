@@ -1,5 +1,6 @@
 const pool = require("../config/database");
 const { emitir } = require("./socketService");
+
 const obtenerConversaciones = async () => {
 
     const resultado = await pool.query(`
@@ -8,6 +9,9 @@ const obtenerConversaciones = async () => {
             c.estado,
             c.ia_activa,
             c.creada_en,
+            c.requiere_atencion,
+            c.motivo_atencion,
+            c.atencion_desde,
 
             co.id AS contacto_id,
             co.numero,
@@ -35,7 +39,7 @@ const obtenerConversaciones = async () => {
             LIMIT 1
         ) ultimo ON TRUE
 
-        ORDER BY ultimo.fecha DESC NULLS LAST, c.creada_en DESC;
+      ORDER BY c.requiere_atencion DESC, ultimo.fecha DESC NULLS LAST, c.creada_en DESC;
     `);
 
     return resultado.rows;
@@ -94,6 +98,42 @@ const cambiarEstadoIA = async (conversacionId, iaActiva) => {
 
     return fila;
 };
+const marcarRequiereAtencion = async (conversacionId, motivo) => {
+    // Solo marca si todavía no estaba marcada: así el aviso al cliente sale una sola vez
+    const resultado = await pool.query(`
+        UPDATE conversaciones
+        SET requiere_atencion = TRUE,
+            motivo_atencion = $1,
+            atencion_desde = NOW()
+        WHERE id = $2
+        AND estado = 'abierta'
+        AND requiere_atencion = FALSE
+        RETURNING id;
+    `, [motivo, conversacionId]);
+
+    // En cualquier caso la IA queda pausada (esta función también avisa por socket)
+    await cambiarEstadoIA(conversacionId, false);
+
+    return resultado.rowCount > 0; // true = recién se marcó
+};
+
+const marcarAtendida = async (conversacionId) => {
+    const resultado = await pool.query(`
+        UPDATE conversaciones
+        SET requiere_atencion = FALSE,
+            motivo_atencion = NULL,
+            atencion_desde = NULL
+        WHERE id = $1
+        AND requiere_atencion = TRUE
+        RETURNING id;
+    `, [conversacionId]);
+
+    if (resultado.rowCount > 0) {
+        emitir("panel:actualizar", { conversacionId });
+    }
+
+    return resultado.rowCount > 0;
+};
 const obtenerEstadoIA = async (conversacionId) => {
     const resultado = await pool.query(`
         SELECT id, ia_activa
@@ -125,5 +165,7 @@ module.exports = {
     obtenerConversacionParaResponder,
     cambiarEstadoIA,
     obtenerEstadoIA,
-    obtenerUltimosMensajes
+    obtenerUltimosMensajes,
+    marcarRequiereAtencion,
+    marcarAtendida
 };

@@ -2,9 +2,8 @@ require("dotenv").config();
 const pool = require("./database");
 
 const crearTablas = async () => {
-    try {
-
-        await pool.query(`
+  try {
+    await pool.query(`
             CREATE TABLE IF NOT EXISTS contactos (
                 id SERIAL PRIMARY KEY,
                 numero VARCHAR(20) UNIQUE NOT NULL,
@@ -13,7 +12,7 @@ const crearTablas = async () => {
             );
         `);
 
-        await pool.query(`
+    await pool.query(`
             CREATE TABLE IF NOT EXISTS conversaciones (
                 id SERIAL PRIMARY KEY,
                 contacto_id INTEGER NOT NULL REFERENCES contactos(id),
@@ -22,13 +21,13 @@ const crearTablas = async () => {
                 finalizada_en TIMESTAMP
             );
         `);
-        await pool.query(`
+    await pool.query(`
     CREATE UNIQUE INDEX IF NOT EXISTS una_conversacion_abierta_por_contacto
     ON conversaciones(contacto_id)
     WHERE estado = 'abierta';
 `);
 
-        await pool.query(`
+    await pool.query(`
             CREATE TABLE IF NOT EXISTS mensajes (
                 id SERIAL PRIMARY KEY,
                 conversacion_id INTEGER NOT NULL REFERENCES conversaciones(id),
@@ -41,7 +40,7 @@ const crearTablas = async () => {
                 payload JSONB
             );
         `);
-        await pool.query(`
+    await pool.query(`
     ALTER TABLE mensajes
     ADD COLUMN IF NOT EXISTS estado_envio VARCHAR(20),
     ADD COLUMN IF NOT EXISTS error_detalle TEXT,
@@ -49,18 +48,25 @@ const crearTablas = async () => {
     ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS media_url TEXT;
 `);
 
-await pool.query(`
+    await pool.query(`
     ALTER TABLE conversaciones
     ADD COLUMN IF NOT EXISTS ia_activa BOOLEAN NOT NULL DEFAULT TRUE,
     ADD COLUMN IF NOT EXISTS ia_actualizada_en TIMESTAMP;
 `);
-        console.log("Tablas creadas correctamente");
-
-    } catch (error) {
-        console.error("Error al crear las tablas:", error);
-    } finally {
-        await pool.end();
-    }
+ await pool.query(`
+   ALTER TABLE conversaciones
+ADD COLUMN IF NOT EXISTS requiere_atencion BOOLEAN NOT NULL DEFAULT FALSE,
+ADD COLUMN IF NOT EXISTS motivo_atencion VARCHAR(20),
+ADD COLUMN IF NOT EXISTS atencion_desde TIMESTAMP;
+  `);
+    console.log("Tablas creadas correctamente");
+  } catch (error) {
+    console.error("Error al crear las tablas:", error);
+  } finally {
+    await pool.end();
+  }
+ 
+  console.log("Tabla de usuarios creada correctamente");
 };
 
 crearTablas();

@@ -1,4 +1,4 @@
-const { guardarMensajeSaliente } = require("../services/messageService");
+const { guardarMensajeSaliente, marcarAtendida } = require("../services/messageService");
 
 const {
   obtenerConversaciones,
@@ -155,7 +155,22 @@ await guardarMensajeSaliente({
     });
   }
 };
+ const marcarAtendidaController = async (req, res) => {
+  try {
+    const conversacionId = Number(req.params.id);
 
+    if (!Number.isInteger(conversacionId) || conversacionId <= 0) {
+      return res.status(400).json({ error: "ID de conversación inválido" });
+    }
+
+    await marcarAtendida(conversacionId);
+
+    return res.status(200).json({ mensaje: "Conversación marcada como atendida" });
+  } catch (error) {
+    console.error("Error al marcar como atendida:", error);
+    return res.status(500).json({ error: "Error interno del servidor" });
+  }
+};
 const obtenerConversacionesController = async (req, res) => {
   try {
     const conversaciones = await obtenerConversaciones();
@@ -292,6 +307,7 @@ const enviarMediaController = async (req, res) => {
         "No se pudo enviar el archivo",
     });
   }
+ 
 };
 
 
@@ -303,4 +319,5 @@ module.exports = {
   obtenerMensajesConversacionController,
   cambiarEstadoIAController,
   enviarVideoController,
+  marcarAtendidaController
 };
