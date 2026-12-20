@@ -8,8 +8,9 @@ const CLOUD = process.env.CLOUDINARY_CLOUD_NAME;
 const PRESETS = {
   image: process.env.CLOUDINARY_PRESET_IMAGEN || "bici_imagen",
   video: process.env.CLOUDINARY_PRESET_VIDEO || "bici_video",
+   audio: process.env.CLOUDINARY_PRESET_AUDIO || "bici_audio",
 };
-
+const RECURSO = { image: "image", video: "video", audio: "video" };
 const descargarDeMeta = async (mediaId) => {
   // 1. Meta da una URL temporal para ese archivo
   const info = await fetch(`https://graph.facebook.com/${VERSION}/${mediaId}`, {
@@ -43,7 +44,7 @@ const subirACloudinary = async (buffer, mimeType, tipo) => {
   form.append("upload_preset", PRESETS[tipo]);
 
   const respuesta = await fetch(
-    `https://api.cloudinary.com/v1_1/${CLOUD}/${tipo}/upload`,
+   `https://api.cloudinary.com/v1_1/${CLOUD}/${RECURSO[tipo]}/upload`,
     { method: "POST", body: form },
   );
 

@@ -1,5 +1,5 @@
 const { esperarMensajes } = require("../services/iaQueueService");
-const MOTIVOS_ATENCION = { image: "imagen", video: "video" };
+const MOTIVOS_ATENCION = { image: "imagen", video: "video", audio: "audio" };
 const MENSAJE_DERIVACION =
   "Recibimos tu archivo. Te derivamos con un asesor que te va a responder a la brevedad.";
 const {

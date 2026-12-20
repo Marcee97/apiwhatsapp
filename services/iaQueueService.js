@@ -8,7 +8,7 @@ const esperarMensajes = (conversacionId, callback) => {
         clearTimeout(tareasPendientes.get(conversacionId));
     }
 
-    // Creamos un nuevo temporizador de 5 segundos.
+    // Creamos un nuevo temporizador de 4 segundos.
     const temporizador = setTimeout(async () => {
 
         tareasPendientes.delete(conversacionId);
@@ -19,7 +19,7 @@ const esperarMensajes = (conversacionId, callback) => {
             console.error("Error procesando cola de IA:", error);
         }
 
-    }, 5000);
+    }, 4000);
 
     // Guardamos el temporizador asociado a la conversación.
     tareasPendientes.set(conversacionId, temporizador);
