@@ -256,7 +256,7 @@ const enviarMediaController = async (req, res) => {
   try {
     const conversacionId = Number(req.body.conversacion_id);
     const { tipo, url } = req.body;
-    const caption = (req.body.caption || "").trim();
+    const caption = tipo === "audio" ? "" : (req.body.caption || "").trim();
 
     const urlValida =
       typeof url === "string" &&
@@ -265,7 +265,7 @@ const enviarMediaController = async (req, res) => {
     if (
       !Number.isInteger(conversacionId) ||
       conversacionId <= 0 ||
-      !["image", "video"].includes(tipo) ||
+     !["image", "video", "audio"].includes(tipo) ||
       !urlValida
     ) {
       return res.status(400).json({ error: "Datos del archivo inválidos" });
