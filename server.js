@@ -21,17 +21,7 @@ app.get("/", (req, res) => {
     res.send("Servidor funcionando");
 });
 
-app.post("/test-ia", async (req, res) => {
-    try {
-        const respuesta = await generarRespuesta([
-            { role: "user", content: req.body.mensaje },
-        ]);
-        res.json({ respuesta });
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ error: error.message });
-    }
-});
+
 const server = http.createServer(app);
 iniciarSockets(server);
 
