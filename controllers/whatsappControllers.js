@@ -132,7 +132,7 @@ const recibirMensaje = async (req, res) => {
 
                 console.log("Respuesta generada por IA:", respuesta);
 
-                // 5. Volver a comprobar que la IA siga activa
+                // 5. Volver a comprobar que la IA siga activaa
                 const estadoActual = await obtenerEstadoIA(conversacionId);
                 if (motivo)
                   await marcarRequiereAtencion(conversacionId, motivo);
