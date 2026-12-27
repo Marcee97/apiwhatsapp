@@ -1,36 +1,116 @@
 const Groq = require("groq-sdk");
-
+const { buscarProductos } = require("./productoService");
 const groq = new Groq({
   apiKey: process.env.GROQ_API_KEY,
 });
 
-const generarRespuesta = async (mensajes) => {
-  const respuesta = await groq.chat.completions.create({
-    model: process.env.GROQ_MODEL,
-
-    messages: [
-      {
-        role: "system",
-        content: `
-        Sos el asistente virtual de una bicicletería.
-
-        Tu función es atender consultas de clientes sobre el negocio.
-
-        REGLAS:
-        - Respondé en español argentino.
-        - Sé amable, claro y breve.
-        - No inventes productos, precios, stock ni servicios.
-        - Si no tenés información sobre algo, decí que necesitás confirmarlo.
-        - No respondas consultas que no estén relacionadas con la bicicletería.
-    `,
+const tools = [
+  {
+    type: "function",
+    function: {
+      name: "derivar_a_asesor",
+      description:
+        "Usar cuando el cliente pide hablar con una persona, quiere comprar o reservar, o tiene un reclamo.",
+      parameters: { type: "object", properties: {} },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "buscar_productos",
+      description:
+        "Busca precio y disponibilidad en el stock de la bicicletería. Todos los filtros son opcionales.",
+      parameters: {
+        type: "object",
+        properties: {
+          marca: { type: "string" },
+          rodado: {
+            type: "string",
+            description: "Solo el número como texto, ej: '29'",
+          },
+          talle: { type: "string" },
+          color: { type: "string" },
+        },
       },
-      ...mensajes,
-    ],
+    },
+  },
+];
+const PROMPT = `
+Sos el asistente virtual de una bicicletería.
 
-    temperature: 0.7,
+Tu función es atender consultas de clientes sobre el negocio.
+
+REGLAS:
+- Respondé en español argentino.
+- Sé amable, claro y breve.
+- No inventes productos, precios, stock ni servicios.
+- Si no tenés información sobre algo, decí que necesitás confirmarlo.
+- No respondas consultas que no estén relacionadas con la bicicletería.
+- Para precios o stock usá siempre buscar_productos.
+- Si no hay resultados, decilo y ofrecé derivar con un asesor.
+`;
+const generarRespuesta = async (mensajes) => {
+  const historial = [{ role: "system", content: PROMPT }, ...mensajes];
+  const opciones = { model: process.env.GROQ_MODEL, temperature: 0.3, tools };
+
+  // 1. Primera llamada: la IA contesta o pide una herramienta
+  const primera = await groq.chat.completions.create({
+    ...opciones,
+    messages: historial,
+  });
+  const mensaje = primera.choices[0].message;
+
+  // Si no pidió nada, se devuelve el texto
+  if (!mensaje.tool_calls?.length) {
+    return { texto: mensaje.content, motivo: null };
+  }
+
+  historial.push({
+    role: "assistant",
+    content: mensaje.content,
+    tool_calls: mensaje.tool_calls,
   });
 
-  return respuesta.choices[0].message.content;
+  // 2. Ejecutar lo que pidió
+  let motivo = null;
+
+  for (const llamada of mensaje.tool_calls) {
+    if (llamada.function.name === "derivar_a_asesor") {
+      motivo = "pedido_cliente";
+      historial.push({
+        role: "tool",
+        tool_call_id: llamada.id,
+        content:
+          "Derivado. Avisale que un asesor le va a responder a la brevedad.",
+      });
+      continue;
+    }
+
+    let resultado;
+    try {
+      const filtros = JSON.parse(llamada.function.arguments || "{}");
+      console.log("Filtros:", filtros);
+      resultado = await buscarProductos(filtros || {});
+    } catch (error) {
+      console.error("Error al buscar productos:", error);
+      resultado = { error: "No se pudo consultar el stock" };
+    }
+
+    historial.push({
+      role: "tool",
+      tool_call_id: llamada.id,
+      content: JSON.stringify(resultado),
+    });
+  }
+
+  // 3. Segunda llamada: redacta la respuesta final
+  const segunda = await groq.chat.completions.create({
+    ...opciones,
+    messages: historial,
+    tool_choice: "none",
+  });
+
+  return { texto: segunda.choices[0].message.content, motivo };
 };
 
 module.exports = {

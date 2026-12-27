@@ -127,13 +127,15 @@ const recibirMensaje = async (req, res) => {
                   }));
 
                 // 4. Generar respuesta
-                const respuesta = await generarRespuesta(historial);
+                const { texto: respuesta, motivo } =
+                  await generarRespuesta(historial);
 
                 console.log("Respuesta generada por IA:", respuesta);
 
                 // 5. Volver a comprobar que la IA siga activa
                 const estadoActual = await obtenerEstadoIA(conversacionId);
-
+                if (motivo)
+                  await marcarRequiereAtencion(conversacionId, motivo);
                 if (!estadoActual?.ia_activa) {
                   console.log("La IA fue pausada durante la generación.");
                   return;

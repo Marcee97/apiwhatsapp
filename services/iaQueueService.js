@@ -19,7 +19,7 @@ const esperarMensajes = (conversacionId, callback) => {
             console.error("Error procesando cola de IA:", error);
         }
 
-    }, 4000);
+    }, 3000);
 
     // Guardamos el temporizador asociado a la conversación.
     tareasPendientes.set(conversacionId, temporizador);
