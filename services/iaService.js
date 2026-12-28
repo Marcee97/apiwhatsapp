@@ -55,66 +55,61 @@ REGLAS:
 `;
 const generarRespuesta = async (mensajes) => {
   const historial = [{ role: "system", content: PROMPT }, ...mensajes];
-  const opciones = { model: process.env.GROQ_MODEL, temperature: 0.3, tools };
-
-  // 1. Primera llamada: la IA contesta o pide una herramienta
-  const primera = await groq.chat.completions.create({
-    ...opciones,
-    messages: historial,
-  });
-  const mensaje = primera.choices[0].message;
-
-  // Si no pidió nada, se devuelve el texto
-  if (!mensaje.tool_calls?.length) {
-    return { texto: mensaje.content, motivo: null };
-  }
-
-  historial.push({
-    role: "assistant",
-    content: mensaje.content,
-    tool_calls: mensaje.tool_calls,
-  });
-
-  // 2. Ejecutar lo que pidió
   let motivo = null;
 
-  for (const llamada of mensaje.tool_calls) {
-    if (llamada.function.name === "derivar_a_asesor") {
-      motivo = "pedido_cliente";
-      historial.push({
-        role: "tool",
-        tool_call_id: llamada.id,
-        content:
-          "Derivado. Avisale que un asesor le va a responder a la brevedad.",
-      });
-      continue;
-    }
+  for (let vuelta = 0; vuelta < 3; vuelta++) {
+    const respuesta = await groq.chat.completions.create({
+      model: process.env.GROQ_MODEL,
+      temperature: 0.3,
+      tools,
+      messages: historial,
+    });
+    const mensaje = respuesta.choices[0].message;
 
-    let resultado;
-    try {
-      const filtros = JSON.parse(llamada.function.arguments || "{}");
-      console.log("Filtros:", filtros);
-      resultado = await buscarProductos(filtros || {});
-    } catch (error) {
-      console.error("Error al buscar productos:", error);
-      resultado = { error: "No se pudo consultar el stock" };
+    if (!mensaje.tool_calls?.length) {
+      return { texto: mensaje.content, motivo };
     }
 
     historial.push({
-      role: "tool",
-      tool_call_id: llamada.id,
-      content: JSON.stringify(resultado),
+      role: "assistant",
+      content: mensaje.content,
+      tool_calls: mensaje.tool_calls,
     });
+
+    for (const llamada of mensaje.tool_calls) {
+      let resultado;
+
+      if (llamada.function.name === "derivar_a_asesor") {
+        motivo = "pedido_cliente";
+        resultado = "Derivado. Avisale que un asesor le va a responder. No busques productos.";
+      } else {
+        try {
+          const filtros = JSON.parse(llamada.function.arguments || "{}") || {};
+          console.log("Filtros:", filtros);
+          resultado = await buscarProductos(filtros);
+
+          if (filtros.marca && !resultado.some((p) => p.disponible)) {
+            const otras = await buscarProductos({ ...filtros, marca: null });
+            resultado = {
+              sin_stock_de: filtros.marca,
+              alternativas: otras.filter((p) => p.disponible),
+            };
+          }
+        } catch (error) {
+          console.error("Error al buscar productos:", error);
+          resultado = { error: "No se pudo consultar el stock" };
+        }
+      }
+
+      historial.push({
+        role: "tool",
+        tool_call_id: llamada.id,
+        content: JSON.stringify(resultado),
+      });
+    }
   }
 
-  // 3. Segunda llamada: redacta la respuesta final
-  const segunda = await groq.chat.completions.create({
-    ...opciones,
-    messages: historial,
-    tool_choice: "none",
-  });
-
-  return { texto: segunda.choices[0].message.content, motivo };
+  return { texto: "Enseguida te responde un asesor.", motivo: motivo || "error_ia" };
 };
 
 module.exports = {
