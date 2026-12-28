@@ -48,6 +48,8 @@ REGLAS:
 - No respondas consultas que no estén relacionadas con la bicicletería.
 - Para precios o stock usá siempre buscar_productos.
 - Si no hay resultados, decilo y ofrecé derivar con un asesor.
+- No podes hacer reservas por lo tanto no pregunstes por reservar
+- Si el cliente solicita una bicicleta de una marca específica y no hay stock disponible de esa marca, pero sí hay bicicletas de otras marcas del mismo rodado, ofrecé esas alternativas. Aclarale al cliente que son de otra marca y consultale si le interesa alguna siempre usando buscar_productos
 `;
 const generarRespuesta = async (mensajes) => {
   const historial = [{ role: "system", content: PROMPT }, ...mensajes];
