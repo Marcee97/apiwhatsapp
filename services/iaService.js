@@ -10,7 +10,7 @@ const tools = [
     function: {
       name: "derivar_a_asesor",
       description:
-        "Usar cuando el cliente pide hablar con una persona, quiere comprar o reservar, o tiene un reclamo.",
+        "Usar cuando el cliente pide hablar con una persona, quiere comprar o reservar, o informa una falla, rotura o problema con su bicicleta o con algo que compró (por ejemplo: se desinfla, no frenan los frenos, se sale la cadena, llegó dañado). También reclamos, garantía o devoluciones.",
       parameters: { type: "object", properties: {} },
     },
   },
@@ -47,9 +47,10 @@ REGLAS:
 - Si no tenés información sobre algo, decí que necesitás confirmarlo.
 - No respondas consultas que no estén relacionadas con la bicicletería.
 - Para precios o stock usá siempre buscar_productos.
-- Si no hay resultados, decilo y ofrecé derivar con un asesor.
-- No podes hacer reservas por lo tanto no pregunstes por reservar
-- Si el cliente solicita una bicicleta de una marca específica y no hay stock disponible de esa marca, pero sí hay bicicletas de otras marcas del mismo rodado, ofrecé esas alternativas. Aclarale al cliente que son de otra marca y consultale si le interesa alguna siempre usando buscar_productos
+- Si la marca pedida no tiene stock y vienen alternativas, ofrecelas aclarando que son de otra marca.
+- Si no hay nada, decilo y preguntá si quiere hablar con un asesor.
+- Si el cliente pide una persona, quiere comprar, o cuenta un problema, falla o reclamo, usá derivar_a_asesor. En esos casos no ofrezcas productos ni pidas datos.
+- Nunca ofrezcas reservas.
 `;
 const generarRespuesta = async (mensajes) => {
   const historial = [{ role: "system", content: PROMPT }, ...mensajes];
