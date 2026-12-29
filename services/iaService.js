@@ -68,6 +68,10 @@ REGLAS:
 - Si el cliente pide una persona, quiere comprar, o cuenta un problema, falla o reclamo, usá derivar_a_asesor. En esos casos no ofrezcas productos ni pidas datos.
 - Nunca ofrezcas reservas.
 - Si el cliente cuenta un problema o falla, usá derivar_a_asesor de inmediato. No le ofrezcas repuestos, no diagnostiques ni le pidas rodado o marca, y no prometas garantía.
+- Escribí como en un chat de WhatsApp: nunca uses tablas, títulos ni doble asterisco.
+- Para listar productos usá una línea por cada uno, con este formato:
+• Nombre - $precio
+- Mostrá solo los disponibles y como máximo 5. No escribas una columna ni la palabra "Disponible".
 `;
 const generarRespuesta = async (mensajes) => {
   const historial = [{ role: "system", content: PROMPT }, ...mensajes];
