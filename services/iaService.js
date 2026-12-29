@@ -19,7 +19,7 @@ const tools = [
     function: {
       name: "buscar_productos",
       description:
-        "Busca precio y disponibilidad en el stock de la bicicletería. Todos los filtros son opcionales.",
+       "SOLO bicicletas completas. Nunca usarla para partes como llantas, cámaras, cubiertas, frenos o cadenas.",
       parameters: {
         type: "object",
         properties: {
@@ -38,7 +38,7 @@ const tools = [
     type: "function",
     function: {
       name: "buscar_repuestos",
-      description: "Busca precio y disponibilidad de repuestos y accesorios.",
+      description:"Repuestos y accesorios sueltos: llantas, cámaras, cubiertas, frenos, cadenas, manubrios, pedales, etc.",
       parameters: {
         type: "object",
         properties: {
