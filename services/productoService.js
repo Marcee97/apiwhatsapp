@@ -18,7 +18,7 @@ const buscarProductos = async ({ marca, rodado, talle, color } = {}) => {
 const buscarRepuestos = async ({ texto } = {}) => {
     const resultado = await pool.query(`
         SELECT nombre, marca, precio_venta, cantidad > 0 AS disponible
-        FROM repuestos_stock
+        FROM repuestos
         WHERE activo
           AND ($1::text IS NULL
                OR nombre ILIKE '%' || $1 || '%'
