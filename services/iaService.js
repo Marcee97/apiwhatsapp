@@ -1,5 +1,5 @@
 const Groq = require("groq-sdk");
-const { buscarProductos } = require("./productoService");
+const { buscarProductos, buscarRepuestos } = require("./productoService");
 const groq = new Groq({
   apiKey: process.env.GROQ_API_KEY,
 });
@@ -34,6 +34,22 @@ const tools = [
       },
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "buscar_repuestos",
+      description: "Busca precio y disponibilidad de repuestos y accesorios.",
+      parameters: {
+        type: "object",
+        properties: {
+          texto: {
+            type: ["string", "null"],
+            description: "Una sola palabra en singular, ej: 'manubrio'",
+          },
+        },
+      },
+    },
+  },
 ];
 const PROMPT = `
 Sos el asistente virtual de una bicicletería.
@@ -46,7 +62,7 @@ REGLAS:
 - No inventes productos, precios, stock ni servicios.
 - Si no tenés información sobre algo, decí que necesitás confirmarlo.
 - No respondas consultas que no estén relacionadas con la bicicletería.
-- Para precios o stock usá siempre buscar_productos.
+- Para precios o stock de bicicletas usá buscar_productos, y para repuestos o accesorios, buscar_repuestos.
 - Si la marca pedida no tiene stock y vienen alternativas, ofrecelas aclarando que son de otra marca.
 - Si no hay nada, decilo y preguntá si quiere hablar con un asesor.
 - Si el cliente pide una persona, quiere comprar, o cuenta un problema, falla o reclamo, usá derivar_a_asesor. En esos casos no ofrezcas productos ni pidas datos.
@@ -81,7 +97,17 @@ const generarRespuesta = async (mensajes) => {
 
       if (llamada.function.name === "derivar_a_asesor") {
         motivo = "pedido_cliente";
-        resultado = "Derivado. Avisale que un asesor le va a responder. No busques productos.";
+        resultado =
+          "Derivado. Avisale que un asesor le va a responder. No busques productos.";
+      } else if (llamada.function.name === "buscar_repuestos") {
+        try {
+          const filtros = JSON.parse(llamada.function.arguments || "{}") || {};
+          console.log("Repuestos:", filtros);
+          resultado = await buscarRepuestos(filtros);
+        } catch (error) {
+          console.error("Error al buscar repuestos:", error);
+          resultado = { error: "No se pudo consultar el stock" };
+        }
       } else {
         try {
           const filtros = JSON.parse(llamada.function.arguments || "{}") || {};
@@ -109,7 +135,10 @@ const generarRespuesta = async (mensajes) => {
     }
   }
 
-  return { texto: "Enseguida te responde un asesor.", motivo: motivo || "error_ia" };
+  return {
+    texto: "Enseguida te responde un asesor.",
+    motivo: motivo || "error_ia",
+  };
 };
 
 module.exports = {

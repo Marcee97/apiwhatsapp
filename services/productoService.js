@@ -15,5 +15,19 @@ const buscarProductos = async ({ marca, rodado, talle, color } = {}) => {
 
     return resultado.rows;
 };
+const buscarRepuestos = async ({ texto } = {}) => {
+    const resultado = await pool.query(`
+        SELECT nombre, marca, precio_venta, cantidad > 0 AS disponible
+        FROM repuestos_stock
+        WHERE activo
+          AND ($1::text IS NULL
+               OR nombre ILIKE '%' || $1 || '%'
+               OR descripcion ILIKE '%' || $1 || '%')
+        ORDER BY disponible DESC, nombre
+        LIMIT 10;
+    `, [texto || null]);
 
-module.exports = { buscarProductos };
+    return resultado.rows;
+};
+
+module.exports = { buscarProductos, buscarRepuestos };
